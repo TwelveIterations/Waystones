@@ -1,1 +1,1 @@
-- Fixed async chunk loads on teleport not actually being async
+- Updated to Minecraft 26.4
