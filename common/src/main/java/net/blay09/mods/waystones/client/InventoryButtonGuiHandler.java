@@ -2,7 +2,7 @@ package net.blay09.mods.waystones.client;
 
 import com.mojang.datafixers.util.Either;
 import net.blay09.mods.balm.Balm;
-import net.blay09.mods.balm.client.gui.screens.BalmScreenUtils;
+import net.blay09.mods.balm.mixin.ScreenAccessor;
 import net.blay09.mods.balm.client.platform.event.callback.ClientLifecycleCallback;
 import net.blay09.mods.balm.client.platform.event.callback.ClientTickCallback;
 import net.blay09.mods.balm.client.platform.event.callback.ScreenCallback;
@@ -35,7 +35,13 @@ public class InventoryButtonGuiHandler {
 
     private static @Nullable WaystoneInventoryButton warpButton;
     private static int refreshTicks;
+    private static @Nullable Component targetName;
+
     private static Either<List<Object>, List<Object>> requirements = Either.right(List.of());
+
+    public static void updateTargetName(@Nullable Component targetName) {
+        InventoryButtonGuiHandler.targetName = targetName;
+    }
 
     public static void updateRequirements(Either<List<Object>, List<Object>> requirements) {
         InventoryButtonGuiHandler.requirements = requirements;
@@ -48,6 +54,7 @@ public class InventoryButtonGuiHandler {
     public static void initialize() {
         ClientLifecycleCallback.DisconnectedFromServer.EVENT.register(_ -> {
             requirements = Either.right(List.of());
+            targetName = null;
             warpButton = null;
             refreshTicks = 0;
         });
@@ -87,8 +94,8 @@ public class InventoryButtonGuiHandler {
                     if (inventoryButtonMode.hasNamedTarget()) {
                         mc.gui.setScreen(new InventoryButtonReturnConfirmScreen(inventoryButtonMode.getNamedTarget()));
                     } else if (inventoryButtonMode.isReturnToNearest()) {
-                        if (PlayerWaystoneManager.getNearestWaystone(player).isPresent()) {
-                            mc.gui.setScreen(new InventoryButtonReturnConfirmScreen());
+                        if (targetName != null) {
+                            mc.gui.setScreen(new InventoryButtonReturnConfirmScreen(targetName));
                         }
                     } else if (inventoryButtonMode.isReturnToAny()) {
                         Balm.networking().sendToServer(ServerboundInventoryButtonPacket.INSTANCE);
@@ -103,7 +110,11 @@ public class InventoryButtonGuiHandler {
 
                 return true;
             }, xPosition, yPosition);
-            BalmScreenUtils.addRenderableWidget(screen, warpButton);
+            final var screenAccessor = (ScreenAccessor) screen;
+            // We explicitly register as first child to avoid being covered by the nearby slot group
+            screenAccessor.balm$getChildren().addFirst(warpButton);
+            screenAccessor.balm$getRenderables().add(warpButton);
+            screenAccessor.balm$getNarratables().add(warpButton);
             refreshTicks = 20;
             Balm.networking().sendToServer(ServerboundRequestInventoryButtonPacket.INSTANCE);
         });
@@ -124,10 +135,12 @@ public class InventoryButtonGuiHandler {
                     tooltip.add(Component.translatable("tooltip.waystones.bound_to", targetComponent).withStyle(ChatFormatting.GRAY));
                 } else if (inventoryButtonMode.isReturnToNearest()) {
                     tooltip.add(Component.translatable("gui.waystones.inventory.return_to_nearest_waystone").withStyle(ChatFormatting.YELLOW));
-                    final var nearestWaystone = PlayerWaystoneManager.getNearestWaystone(player);
-                    tooltip.add(nearestWaystone.map(it -> it.getEffectiveName().copy().withStyle(ChatFormatting.DARK_AQUA))
-                            .map(it -> Component.translatable("tooltip.waystones.bound_to", it).withStyle(ChatFormatting.GRAY))
-                            .orElseGet(() -> Component.translatable("gui.waystones.inventory.no_waystones_activated").withStyle(ChatFormatting.RED)));
+                    if (targetName != null) {
+                        final var targetComponent = targetName.copy().withStyle(ChatFormatting.DARK_AQUA);
+                        tooltip.add(Component.translatable("tooltip.waystones.bound_to", targetComponent).withStyle(ChatFormatting.GRAY));
+                    } else {
+                        tooltip.add(Component.translatable("gui.waystones.inventory.no_waystones_activated").withStyle(ChatFormatting.RED));
+                    }
                 } else if (inventoryButtonMode.isReturnToAny()) {
                     tooltip.add(Component.translatable("gui.waystones.inventory.return_to_waystone").withStyle(ChatFormatting.YELLOW));
                     if (PlayerWaystoneManager.getActivatedWaystones(player).isEmpty()) {
