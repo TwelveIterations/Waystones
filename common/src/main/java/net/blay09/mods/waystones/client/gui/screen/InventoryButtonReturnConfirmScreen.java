@@ -28,6 +28,11 @@ public class InventoryButtonReturnConfirmScreen extends ConfirmScreen {
     }
 
     @Override
+    public boolean isInGameUi() {
+        return true;
+    }
+
+    @Override
     protected void init() {
         layout.defaultCellSetting().alignHorizontallyCenter();
         layout.addChild(new StringWidget(waystoneName, font));
