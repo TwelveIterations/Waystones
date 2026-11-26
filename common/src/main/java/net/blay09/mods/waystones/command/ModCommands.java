@@ -1,10 +1,13 @@
 package net.blay09.mods.waystones.command;
 
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import net.blay09.mods.balm.Balm;
 import net.blay09.mods.balm.commands.BalmCommands;
 import net.blay09.mods.waystones.Waystones;
 import net.blay09.mods.waystones.api.*;
 import net.blay09.mods.waystones.comparator.WaystoneComparators;
+import net.blay09.mods.waystones.compat.shogi.ShogiIntegration;
+import net.blay09.mods.waystones.config.rules.DefaultWarpRequirements;
 import net.blay09.mods.waystones.core.PlayerWaystoneManager;
 import net.blay09.mods.waystones.core.TwinboundFeatherTargets;
 import net.blay09.mods.waystones.item.ModItems;
@@ -27,6 +30,9 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
+
+import static net.blay09.mods.waystones.Waystones.id;
 import static net.minecraft.commands.Commands.argument;
 
 public class ModCommands {
@@ -40,8 +46,10 @@ public class ModCommands {
     private static final Identifier PERMISSION_WAYSTONES_LIST = Identifier.fromNamespaceAndPath(Waystones.MOD_ID, "command.waystones.list");
     private static final Identifier PERMISSION_WAYSTONES_GUI = Identifier.fromNamespaceAndPath(Waystones.MOD_ID, "command.waystones.gui");
     private static final Identifier PERMISSION_WAYSTONES_TWINBOUND = Identifier.fromNamespaceAndPath(Waystones.MOD_ID, "command.waystones.twinbound");
+    private static final Identifier PERMISSION_WAYSTONES_COOLDOWN = id("command.waystones.cooldown");
 
     public static void initialize(BalmCommands commands) {
+        BalmCommands.registerPermission(PERMISSION_WAYSTONES_COOLDOWN, Permissions.COMMANDS_GAMEMASTER);
         BalmCommands.registerPermission(PERMISSION_WAYSTONES_ACTIVATE, Permissions.COMMANDS_GAMEMASTER);
         BalmCommands.registerPermission(PERMISSION_WAYSTONES_FORGET, Permissions.COMMANDS_GAMEMASTER);
         BalmCommands.registerPermission(PERMISSION_WAYSTONES_COUNT, Permissions.COMMANDS_GAMEMASTER);
@@ -50,7 +58,78 @@ public class ModCommands {
         BalmCommands.registerPermission(PERMISSION_WAYSTONES_GUI, Permissions.COMMANDS_GAMEMASTER);
         BalmCommands.registerPermission(PERMISSION_WAYSTONES_TWINBOUND, Permissions.COMMANDS_GAMEMASTER);
         commands.register(dispatcher -> dispatcher.register(Commands.literal("waystones")
-                // TODO .requires(BalmCommands.requireAnyPermission(PERMISSION_WAYSTONES_ACTIVATE, PERMISSION_WAYSTONES_FORGET, PERMISSION_WAYSTONES_COUNT, PERMISSION_WAYSTONES_LIST, PERMISSION_WAYSTONES_GUI, PERMISSION_WAYSTONES_PLACE, PERMISSION_WAYSTONES_TWINBOUND))
+                // TODO .requires(BalmCommands.requireAnyPermission(PERMISSION_WAYSTONES_ACTIVATE, PERMISSION_WAYSTONES_FORGET, PERMISSION_WAYSTONES_COUNT, PERMISSION_WAYSTONES_LIST, PERMISSION_WAYSTONES_GUI, PERMISSION_WAYSTONES_PLACE, PERMISSION_WAYSTONES_TWINBOUND, PERMISSION_WAYSTONES_COOLDOWN))
+                .then(Commands.literal("cooldown")
+                        // TODO .requires(BalmCommands.requirePermission(PERMISSION_WAYSTONES_COOLDOWN))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(argument("targets", EntityArgument.players())
+                                .then(Commands.literal("reset")
+                                        .then(Commands.literal("all").executes(context -> {
+                                            final var targets = EntityArgument.getPlayers(context, "targets");
+                                            for (final var player : targets) {
+                                                DefaultWarpRequirements.resetInventoryButtonCooldown(player);
+                                                if (Balm.platform().isModLoaded("shogi")) {
+                                                    ShogiIntegration.resetAllCooldowns(player);
+                                                }
+                                            }
+
+                                            if (targets.size() == 1) {
+                                                context.getSource().sendSuccess(() -> Component.translatable("commands.waystones.cooldown.reset.all.success.single",
+                                                        targets.iterator().next().getDisplayName()), true);
+                                            } else {
+                                                context.getSource().sendSuccess(() -> Component.translatable("commands.waystones.cooldown.reset.all.success.multiple",
+                                                        targets.size()), true);
+                                            }
+                                            return targets.size();
+                                        }))
+                                        .then(argument("identifier", StringArgument.word())
+                                                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                                    try {
+                                                        final var targets = EntityArgument.getSuggestedEntities(server, context, "targets")
+                                                                .filter(ServerPlayer.class::isInstance)
+                                                                .map(ServerPlayer.class::cast)
+                                                                .toList();
+                                                        final var keys = new HashSet<String>();
+                                                        keys.add(DefaultWarpRequirements.INVENTORY_BUTTON_COOLDOWN_ID.toString());
+                                                        for (final var player : targets) {
+                                                            if (Balm.platform().isModLoaded("shogi")) {
+                                                                for (final var key : ShogiIntegration.getCooldownIds(player)) {
+                                                                    keys.add(key.toString());
+                                                                }
+                                                            }
+                                                        }
+                                                        return SuggestionContext.suggest(keys, builder);
+                                                    } catch (Exception e) {
+                                                        return builder.buildFuture();
+                                                    }
+                                                }))
+                                                .executes(context -> {
+                                                    final var targets = EntityArgument.getPlayers(context, "targets");
+                                                    final var identifierStr = StringArgument.getString(context, "identifier");
+                                                    final var cooldownKey = Identifier.tryParse(identifierStr);
+                                                    if (cooldownKey == null) {
+                                                        context.getSource().sendFailure(Component.translatable("commands.waystones.cooldown.reset.invalid_identifier", identifierStr));
+                                                        return 0;
+                                                    }
+
+                                                    for (final var player : targets) {
+                                                        if (cooldownKey.equals(DefaultWarpRequirements.INVENTORY_BUTTON_COOLDOWN_ID)) {
+                                                            DefaultWarpRequirements.resetInventoryButtonCooldown(player);
+                                                        }
+                                                        if (Balm.platform().isModLoaded("shogi")) {
+                                                            ShogiIntegration.resetCooldown(player, cooldownKey);
+                                                        }
+                                                    }
+
+                                                    if (targets.size() == 1) {
+                                                        context.getSource().sendSuccess(() -> Component.translatable("commands.waystones.cooldown.reset.success.single",
+                                                                cooldownKey.toString(), targets.iterator().next().getDisplayName()), true);
+                                                    } else {
+                                                        context.getSource().sendSuccess(() -> Component.translatable("commands.waystones.cooldown.reset.success.multiple",
+                                                                cooldownKey.toString(), targets.size()), true);
+                                                    }
+                                                    return targets.size();
+                                                })))))
                 .then(Commands.literal("activate")
                         // TODO .requires(BalmCommands.requirePermission(PERMISSION_WAYSTONES_ACTIVATE))
                         .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))

@@ -10,6 +10,7 @@ import net.blay09.mods.waystones.requirement.CooldownRequirement;
 import net.blay09.mods.waystones.requirement.ExperiencePointsRequirement;
 import net.blay09.mods.waystones.tag.ModItemTags;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -22,6 +23,7 @@ import java.util.List;
 import static net.blay09.mods.waystones.Waystones.id;
 
 public class DefaultWarpRequirements {
+    public static final Identifier INVENTORY_BUTTON_COOLDOWN_ID = id("inventory_button");
     private static final String INVENTORY_COOLDOWN = "WaystonesInventoryButtonCooldown";
 
     public static Either<List<?>, List<?>> resolve(WaystoneTeleportContext context) {
@@ -95,13 +97,17 @@ public class DefaultWarpRequirements {
         final var data = Balm.hooks().getPersistentData(player);
         final long now = player.level().getGameTime();
         final long remaining = Math.max(0L, data.getLongOr(INVENTORY_COOLDOWN, 0L) - now);
-        final var requirement = new CooldownRequirement(id("inventory_button"), remaining, cooldownTicks, System.currentTimeMillis(), 50_000_000L);
+        final var requirement = new CooldownRequirement(INVENTORY_BUTTON_COOLDOWN_ID, remaining, cooldownTicks, System.currentTimeMillis(), 50_000_000L);
         requirements.add(requirement);
         if (remaining > 0) {
             missing.add(requirement);
         } else if (!player.getAbilities().instabuild) {
             context.execute(id("inventory_button_cooldown"), () -> data.putLong(INVENTORY_COOLDOWN, player.level().getGameTime() + cooldownTicks));
         }
+    }
+
+    public static void resetInventoryButtonCooldown(Player player) {
+        Balm.hooks().getPersistentData(player).remove(INVENTORY_COOLDOWN);
     }
 
     private static int getInventoryButtonCooldownTicks() {
