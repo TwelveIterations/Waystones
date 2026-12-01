@@ -17,10 +17,12 @@ import net.blay09.mods.waystones.mixin.ServerChunkCacheInvoker;
 import net.blay09.mods.waystones.network.message.TeleportEffectMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -38,6 +40,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 public class WaystoneTeleportManager {
+    private static final TicketType<BlockPos> TELEPORT_TICKET = TicketType.create("waystones_teleport", Vec3i::compareTo, 300);
 
     public static Collection<? extends Entity> findPets(Entity entity) {
         return entity.level().getEntitiesOfClass(TamableAnimal.class, new AABB(entity.blockPosition()).inflate(10),
@@ -400,6 +403,12 @@ public class WaystoneTeleportManager {
         }
 
         final var remaining = new int[]{chunkPositionsToLoad.size()};
+        final var chunkSource = targetLevel.getChunkSource();
+        for (final var chunkPos : chunkPositionsToLoad) {
+            // We load chunks before actually initiating the teleport, so we can't rely on a player's POST_TELEPORT ticket.
+            // Keep chunk loaded same as TicketType.PORTAL (300 ticks) - if load takes longer than 15s we can just fail the teleport since that's abnormal.
+            chunkSource.addRegionTicket(TELEPORT_TICKET, chunkPos, 0, targetWaystone.getPos());
+        }
 
         for (final var chunkPos : chunkPositionsToLoad) {
             // "getChunkFuture" method is extremely misleading - it will still block the main thread when called from the main thread.
