@@ -13,6 +13,7 @@ import net.blay09.mods.waystones.block.entity.WarpPlateBlockEntity;
 import net.blay09.mods.waystones.block.entity.WaystoneBlockEntityBase;
 import net.blay09.mods.waystones.config.WaystonesConfig;
 import net.blay09.mods.waystones.config.WaystonesConfigData;
+import net.blay09.mods.waystones.mixin.ServerChunkCacheInvoker;
 import net.blay09.mods.waystones.network.message.TeleportEffectMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -401,7 +402,10 @@ public class WaystoneTeleportManager {
         final var remaining = new int[]{chunkPositionsToLoad.size()};
 
         for (final var chunkPos : chunkPositionsToLoad) {
-            targetLevel.getChunkSource().getChunkFuture(chunkPos.x, chunkPos.z, ChunkStatus.FULL, true)
+            // "getChunkFuture" method is extremely misleading - it will still block the main thread when called from the main thread.
+            // We call its inner getChunkFutureMainThread directly instead, skipping mainThreadProcessor altogether, which should be safe because we are on the main thread.
+            // Alternative would have been to create a teleport thread, I guess, but this seems silly for what should be very simple async work to be handled by Minecraft's existing executors.
+            ((ServerChunkCacheInvoker) targetLevel.getChunkSource()).callGetChunkFutureMainThread(chunkPos.x, chunkPos.z, ChunkStatus.FULL, true)
                     .whenComplete((chunkResult, throwable) -> server.execute(() -> {
                         if (chunkLoadFuture.isDone()) {
                             return;
