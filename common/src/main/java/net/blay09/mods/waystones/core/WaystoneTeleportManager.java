@@ -17,8 +17,8 @@ import net.blay09.mods.waystones.requirement.RequirementComponentResolvers;
 import net.blay09.mods.waystones.store.SavedDataWaystonesStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,7 +30,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -408,7 +407,9 @@ public class WaystoneTeleportManager {
         final var remaining = new int[]{chunkPositionsToLoad.size()};
 
         for (final var chunkPos : chunkPositionsToLoad) {
-            targetLevel.getChunkSource().getChunkFuture(chunkPos.x(), chunkPos.z(), ChunkStatus.FULL, true)
+            // "getChunkFuture" misleadingly still blocks the main thread; gotta use addTicketAndLoadWithRadius instead
+            // This also ensures the chunk stays loaded for at least 15 seconds, since we wait for chunks before actually teleporting the player.
+            targetLevel.getChunkSource().addTicketAndLoadWithRadius(Waystones.teleportTicketType.value(), chunkPos, 0)
                     .whenComplete((chunkResult, throwable) -> server.execute(() -> {
                         if (chunkLoadFuture.isDone()) {
                             return;
@@ -417,9 +418,9 @@ public class WaystoneTeleportManager {
                         if (throwable != null) {
                             Waystones.logger.warn("Failed to load destination chunk {} for waystone teleport in {}.", chunkPos, targetWaystone.getDimension(), throwable);
                             chunkLoadFuture.complete(Either.right(new WaystoneTeleportError.DestinationChunkLoadFailed(targetWaystone.getDimension(), chunkPos, throwable.getMessage())));
-                        } else if (!chunkResult.isSuccess()) {
-                            Waystones.logger.warn("Failed to load destination chunk {} for waystone teleport in {}: {}", chunkPos, targetWaystone.getDimension(), chunkResult.getError());
-                            chunkLoadFuture.complete(Either.right(new WaystoneTeleportError.DestinationChunkLoadFailed(targetWaystone.getDimension(), chunkPos, chunkResult.getError())));
+                        } else if (chunkResult instanceof ChunkResult<?> result && !result.isSuccess()) {
+                            Waystones.logger.warn("Failed to load destination chunk {} for waystone teleport in {}: {}", chunkPos, targetWaystone.getDimension(), result.getError());
+                            chunkLoadFuture.complete(Either.right(new WaystoneTeleportError.DestinationChunkLoadFailed(targetWaystone.getDimension(), chunkPos, result.getError())));
                         } else if (--remaining[0] == 0) {
                             chunkLoadFuture.complete(Either.left(null));
                         }
