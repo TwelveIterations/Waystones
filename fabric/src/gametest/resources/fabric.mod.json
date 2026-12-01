@@ -6,7 +6,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
-      "net.blay09.mods.waystones.fabric.gametest.WarpPlateGameTest"
+      "net.blay09.mods.waystones.fabric.gametest.WarpPlateGameTest",
+      "net.blay09.mods.waystones.fabric.gametest.AsyncChunkLoadingTest"
     ]
   },
   "mixins": [
