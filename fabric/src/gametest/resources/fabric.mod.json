@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "waystones-gametest",
+  "version": "1.0.0",
+  "name": "Waystones GameTests",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-gametest": [
+      "net.blay09.mods.waystones.fabric.gametest.AsyncChunkLoadingTest"
+    ]
+  },
+  "depends": {
+    "waystones": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
