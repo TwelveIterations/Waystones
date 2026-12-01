@@ -43,9 +43,11 @@ import net.blay09.mods.waystones.stats.ModStats;
 import net.blay09.mods.waystones.store.SavedDataWaystonesStore;
 import net.blay09.mods.waystones.store.WaystonesStore;
 import net.blay09.mods.waystones.worldgen.ModWorldGen;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +57,8 @@ public class Waystones implements BalmModule {
     public static final Logger logger = LoggerFactory.getLogger(Waystones.class);
 
     public static final String MOD_ID = "waystones";
+
+    public static Holder<TicketType> teleportTicketType;
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -126,6 +130,7 @@ public class Waystones implements BalmModule {
 
     @Override
     public void registerAdditional(BalmRegistrar registrar) {
+        teleportTicketType = registrar.scoped(Registries.TICKET_TYPE, MOD_ID).register("teleport", _ -> new TicketType(300, TicketType.FLAG_LOADING));
         ModWorldGen.initializeFeatures(registrar.scoped(Registries.FEATURE, getId().getNamespace()));
         ModWorldGen.initializePlacementModifierTypes(registrar.scoped(Registries.PLACEMENT_MODIFIER_TYPE, getId().getNamespace()));
     }
