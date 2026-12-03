@@ -158,12 +158,6 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .unlockedBy("has_warp_dust", has(ModItems.warpDust))
                 .save(exporter);
 
-        shapeless(RecipeCategory.DECORATIONS, ModItems.deepslateShard, 1)
-                .requires(Items.DEEPSLATE)
-                .requires(Items.FLINT)
-                .unlockedBy("has_deepslate", has(Items.DEEPSLATE))
-                .save(exporter);
-
         shapeless(RecipeCategory.TOOLS, ModItems.twinboundFeather)
                 .requires(Items.FEATHER)
                 .requires(Items.AMETHYST_SHARD)
