@@ -1,7 +1,2 @@
-- Updated network version; make sure to update both clients and servers
-- Fixed waystone owners to be reset when it is deactivated for them
-- Added `waystone_runes` resource pack definitions to allow overriding rune modal colors in resource packs
-- Added individual waystone runes models to allow for easier resource pack overrides
-- Added a maximum limit of 64 custom groups
-- Removed `fixVanillaTeleportBug` option since its trigger is too broad and interferes with regular entity movement
-  - For waystone-initiated teleports, the Vanilla bug is still circumvented
+- Fixed async chunk loads on teleport not actually being async
+- Removed deepslate shard recipe since it has no use
