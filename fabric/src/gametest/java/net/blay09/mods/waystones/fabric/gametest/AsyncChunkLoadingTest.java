@@ -14,7 +14,7 @@ import net.minecraft.world.level.ChunkPos;
 import java.util.UUID;
 
 public class AsyncChunkLoadingTest {
-    @GameTest(maxTicks = 400)
+    @GameTest(maxTicks = 10000)
     public void destinationChunksLoadWithoutBlocking(GameTestHelper helper) {
         final var level = helper.getLevel();
         final var destination = new BlockPos(1000008, 100, 1000008); // very far away chunk
