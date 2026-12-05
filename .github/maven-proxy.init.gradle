@@ -1,0 +1,45 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def properties = gradle.startParameter.projectProperties
+
+def mavenUrl = "https://maven.twelveiterations.com"
+def mavenUsername = properties["mavenUsername"]
+def mavenPassword = properties["mavenPassword"]
+
+if (!mavenUsername || !mavenPassword) {
+    return
+}
+
+def proxies = [
+    "https://maven.terraformersmc.com": "terraformersmc",
+    "https://repo.maven.apache.org/maven2": "maven-central",
+    "https://plugins.gradle.org/m2": "gradle-plugins-proxy"
+]
+
+def rewriteRepositories = { repositories ->
+    repositories.withType(MavenArtifactRepository).all { repo ->
+        def originalUrl = repo.url?.toString()?.replaceAll('/+$', '')
+        def proxy = proxies[originalUrl]
+
+        if (proxy != null) {
+            repo.url = URI.create(
+                "${mavenUrl.replaceAll('/+$', '')}/repository/${proxy}/"
+            )
+
+            repo.credentials {
+                username = mavenUsername
+                password = mavenPassword
+            }
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    rewriteRepositories(settings.pluginManagement.repositories)
+    rewriteRepositories(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+    rewriteRepositories(project.repositories)
+    rewriteRepositories(project.buildscript.repositories)
+}
