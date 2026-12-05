@@ -9,7 +9,7 @@ repositories {
 
     maven {
         name = 'Twelve Iterations Proxy'
-        url = 'https://maven.twelveiterations.com/repository/maven-proxy/'
+        url = 'https://maven.terraformersmc.com/releases'
         content {
             includeGroup 'dev.emi'
         }
