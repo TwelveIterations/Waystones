@@ -8,6 +8,7 @@ on:
 jobs:
   verify-resources:
     runs-on: ubuntu-latest
+    environment: Snapshots
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -23,6 +24,7 @@ jobs:
           versionKey: shogi
           artifactId: shogi-common
           rejectOnSnapshotVersion: false
+          rejectIfNotDeclared: false
       - name: Validate gradle wrapper
         uses: gradle/actions/wrapper-validation@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e
       - name: Setup JDK
@@ -33,7 +35,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Run data generation
-        run: ./gradlew :fabric:runData
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
       - name: Check for uncommitted datagen changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -94,9 +96,6 @@ jobs:
           version: ${{ steps.extract-version.outputs.version }}
           bump: revision
         id: bump-version
-      - name: Workaround for FG7
-        run: ./gradlew
-        if: matrix.loader == 'forge'
       - name: Publish
-        run: ./gradlew :${{ matrix.loader }}:${{ matrix.task }} '-Pversion=${{ steps.bump-version.outputs.version }}-SNAPSHOT' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.task }} '-Pversion=${{ steps.bump-version.outputs.version }}-SNAPSHOT' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
     needs: prepare-matrix
