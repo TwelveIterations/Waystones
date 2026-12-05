@@ -36,6 +36,7 @@ on:
 jobs:
   verify-resources:
     runs-on: ubuntu-latest
+    environment: Snapshots
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -49,6 +50,7 @@ jobs:
         with:
           versionKey: shogi
           artifactId: shogi-common
+          rejectIfNotDeclared: false
       - name: Validate gradle wrapper
         uses: gradle/actions/wrapper-validation@50e97c2cd7a37755bbfafc9c5b7cafaece252f6e
       - name: Setup JDK
@@ -59,7 +61,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Run data generation
-        run: ./gradlew :fabric:runData
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
       - name: Check for uncommitted datagen changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -171,7 +173,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build common artifact
-        run: ./gradlew :common:build '-Pversion=${{needs.create-release.outputs.version}}'
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :common:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
       - name: Upload common artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -203,11 +205,8 @@ jobs:
         with:
           name: common-artifact
           path: common/build
-      - name: Workaround for FG7
-        run: ./gradlew
-        if: matrix.loader == 'forge'
       - name: Build ${{ matrix.loader }} artifact
-        run: ./gradlew :${{ matrix.loader }}:build '-Pversion=${{needs.create-release.outputs.version}}'
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
       - name: Upload ${{ matrix.loader }} artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -242,11 +241,8 @@ jobs:
           cache: 'gradle'
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: Workaround for FG7
-        run: ./gradlew
-        if: matrix.loader == 'forge'
       - name: Publish
-        run: ./gradlew :${{ matrix.loader }}:${{ matrix.site }} '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.site }} '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
         env:
           CURSEFORGE_TOKEN: ${{secrets.CURSEFORGE_TOKEN}}
           MODRINTH_TOKEN: ${{secrets.MODRINTH_TOKEN}}
