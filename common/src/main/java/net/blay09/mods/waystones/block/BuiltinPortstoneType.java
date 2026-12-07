@@ -3,7 +3,6 @@ package net.blay09.mods.waystones.block;
 import net.blay09.mods.waystones.api.PortstoneType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringUtil;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.function.Supplier;
