@@ -19,7 +19,7 @@ apply from: 'dependencies.gradle'
 fabricApi {
     configureTests {
         createSourceSet = true
-        modId = "waystones-test"
+        modId = "${mod_id}-test"
         enableGameTests = true
         enableClientGameTests = false
         eula = true

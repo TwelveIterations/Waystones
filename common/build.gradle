@@ -13,8 +13,8 @@ neoForge {
 }
 
 dependencies {
-    compileOnly libs.mixinExtras
     compileOnly libs.mixin
+    compileOnly libs.mixinExtras
 }
 
 apply from: rootProject.file('repositories.gradle')

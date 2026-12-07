@@ -18,6 +18,7 @@ jobs:
           versionKey: balm
           artifactId: balm-common
           rejectOnSnapshotVersion: false
+          rejectIfNotDeclared: false
       - name: Verify latest Shogi version
         uses: TwelveIterations/validate-latest-version@50253a33fe33f356e7d59cf0a6f8b559fd41f298
         with:

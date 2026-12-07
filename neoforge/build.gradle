@@ -15,7 +15,6 @@ neoForge {
         accessTransformers.from(at.absolutePath)
     }
 
-
     runs {
         configureEach {
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
