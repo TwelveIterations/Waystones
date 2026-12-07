@@ -1,12 +1,20 @@
 package net.blay09.mods.waystones.config;
 
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import net.blay09.mods.balm.Balm;
 import net.blay09.mods.balm.platform.capabilities.CommonCapabilities;
 import net.blay09.mods.shogi.Shogi;
 import net.blay09.mods.shogi.ShogiValue;
 import net.blay09.mods.shogi.coercion.Coercion;
+import net.blay09.mods.shogi.common.parse.ShogiRuleParser;
 import net.blay09.mods.shogi.context.ShogiContext;
+import net.blay09.mods.shogi.effect.ShogiEffect;
 import net.blay09.mods.shogi.scope.ShogiScope;
 import net.blay09.mods.waystones.api.TeleportFlags;
 import net.blay09.mods.waystones.api.WaystoneKinds;
@@ -16,8 +24,10 @@ import net.blay09.mods.waystones.block.entity.WarpPlateBlockEntity;
 import net.blay09.mods.waystones.config.rules.*;
 import net.blay09.mods.waystones.core.WaystoneTeleportManager;
 import net.blay09.mods.waystones.tag.ModItemTags;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +36,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -140,7 +153,9 @@ public class WaystonesRules {
         }
     });
 
-    public static final ShogiValue<WaystoneTeleportContext, List<?>> warpRequirements = scope.maybe(id("warp_requirements"), DefaultWarpRequirements::resolve).coerce(Coercion.LIST);
+    public static final Identifier WARP_REQUIREMENTS_KEY = id("warp_requirements");
+    public static final Identifier DISABLED_WARP_REQUIREMENTS_KEY = Identifier.fromNamespaceAndPath("disabled", WARP_REQUIREMENTS_KEY.getPath());
+    public static final ShogiValue<WaystoneTeleportContext, List<?>> warpRequirements = scope.maybe(WARP_REQUIREMENTS_KEY, DefaultWarpRequirements::resolve).coerce(Coercion.LIST);
     public static final ShogiValue<ShogiContext, List<?>> afterWarpEffects = scope.maybe(id("after_warp_effects"), (ShogiContext context) -> {
         if (!WaystonesConfig.getActive().rules.enableModifiers) {
             return Either.left(Collections.emptyList());
@@ -260,4 +275,74 @@ public class WaystonesRules {
         return Either.left(true);
     }).coerce(Coercion.BOOLEAN);
 
+
+    public static Path rulesPath() {
+        return Balm.config().getConfigDir().toPath().resolve("waystones.rules.json");
+    }
+
+    public static JsonObject loadRawJson() throws IOException {
+        return Files.exists(rulesPath()) ? JsonParser.parseString(Files.readString(rulesPath())).getAsJsonObject() : new JsonObject();
+    }
+
+    public static void enableCustomWarpRequirements() throws IOException {
+        final var rules = loadRawJson();
+        final var disabled = rules.remove(DISABLED_WARP_REQUIREMENTS_KEY.toString());
+        if (disabled != null) {
+            rules.add(WARP_REQUIREMENTS_KEY.toString(), disabled);
+        } else {
+            final var defaults = new JsonArray();
+            defaults.add("default");
+            rules.add(WARP_REQUIREMENTS_KEY.toString(), defaults);
+        }
+        save(rules);
+    }
+
+    public static void disableCustomWarpRequirements() throws IOException {
+        final var rules = WaystonesRules.loadRawJson();
+        final var requirements = rules.remove(WARP_REQUIREMENTS_KEY.toString());
+        if (requirements != null) {
+            rules.add(DISABLED_WARP_REQUIREMENTS_KEY.toString(), requirements);
+            save(rules);
+        }
+    }
+
+    public static DataResult<ShogiEffect<?>> validate(HolderLookup.Provider registries, String requirement) {
+        return ShogiRuleParser.parse(scope, RegistryOps.create(JsonOps.INSTANCE, registries), requirement);
+    }
+
+    public static void save(JsonObject rules) throws IOException {
+        Files.createDirectories(rulesPath().getParent());
+        final var temporary = Files.createTempFile(rulesPath().getParent(), "waystones.rules", ".tmp");
+        try {
+            Files.writeString(temporary, new GsonBuilder().setPrettyPrinting().create().toJson(rules) + "\n");
+            Files.move(temporary, rulesPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    public static List<String> loadRawCustomWarpRequirements() throws IOException {
+        final var rules = loadRawJson();
+        final var payload = rules.has(WARP_REQUIREMENTS_KEY.toString()) ? rules.get(WARP_REQUIREMENTS_KEY.toString()) : rules.get(DISABLED_WARP_REQUIREMENTS_KEY.toString());
+        if (payload == null) {
+            return List.of("default");
+        }
+        if (!payload.isJsonArray()) {
+            return List.of(payload.getAsString());
+        }
+        final List<String> requirements = new ArrayList<>();
+        for (final var expression : payload.getAsJsonArray()) {
+            requirements.add(expression.getAsString());
+        }
+        return requirements;
+    }
+
+    public static void overwriteCustomWarpRequirements(List<String> requirements) throws IOException {
+        final var rules = loadRawJson();
+        final var payload = new JsonArray();
+        requirements.forEach(payload::add);
+        rules.add(WARP_REQUIREMENTS_KEY.toString(), payload);
+        rules.remove(DISABLED_WARP_REQUIREMENTS_KEY.toString());
+        save(rules);
+    }
 }

@@ -7,6 +7,7 @@ import net.blay09.mods.waystones.Waystones;
 import net.blay09.mods.waystones.api.*;
 import net.blay09.mods.waystones.comparator.WaystoneComparators;
 import net.blay09.mods.waystones.compat.shogi.ShogiIntegration;
+import net.blay09.mods.waystones.compat.shogi.ShogiCommands;
 import net.blay09.mods.waystones.config.rules.DefaultWarpRequirements;
 import net.blay09.mods.waystones.core.PlayerWaystoneManager;
 import net.blay09.mods.waystones.core.TwinboundFeatherTargets;
@@ -325,8 +326,11 @@ public class ModCommands {
                                             }
                                             return linked ? 1 : 0;
                                         }))))
-
         ));
+
+        if (Balm.platform().isModLoaded("shogi")) {
+            commands.register(dispatcher -> dispatcher.register(Commands.literal("waystones").then(ShogiCommands.create())));
+        }
     }
 
     private static ItemStack createTwinboundFeather(ServerPlayer player) {

@@ -335,5 +335,16 @@
   "waystones.configuration.blueMap.includeUndiscoveredWaystones.tooltip": "If enabled, undiscovered waystones will be tracked as markers on BlueMap",
   "waystones.iconCredits": "Icons by JoeCreates (CC-BY-SA 3.0)",
   "waystones.map.untitled_waystone": "Untitled Waystone",
-  "config.jade.plugin_waystones.waystone": "Waystones"
+  "config.jade.plugin_waystones.waystone": "Waystones",
+  "gui.waystones.shogi_rules.search": "Search rules",
+  "gui.waystones.shogi_rules.add": "Add Warp Requirement",
+  "gui.waystones.shogi_rules.title": "Warp Requirements",
+  "gui.waystones.shogi_rule_editor.title": "Edit Warp Requirement",
+  "gui.waystones.shogi_rule_editor.placeholder": "Enter a Shogi expression...",
+  "gui.waystones.shogi_rule_editor.help": "Help",
+  "gui.waystones.shogi_rules.save.invalid_rule": "Invalid rule: %s",
+  "gui.waystones.shogi_rules.save.success": "Warp requirement rules saved.",
+  "gui.waystones.shogi_rules.save.failed": "Could not save warp requirement rules: %s",
+  "commands.waystones.shogi.enable": "Custom warp requirement rules enabled.",
+  "commands.waystones.shogi.disable": "Custom warp requirement rules disabled."
 }

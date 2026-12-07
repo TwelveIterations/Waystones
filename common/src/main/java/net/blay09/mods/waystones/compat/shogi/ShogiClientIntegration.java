@@ -4,7 +4,9 @@ import net.blay09.mods.shogi.common.effect.cost.*;
 import net.blay09.mods.shogi.common.effect.failure.RefusalInformation;
 import net.blay09.mods.shogi.common.effect.server.cooldown.CooldownInformation;
 import net.blay09.mods.waystones.client.requirement.*;
+import net.minecraft.client.Minecraft;
 import java.util.Optional;
+import java.util.List;
 
 import static net.blay09.mods.waystones.client.requirement.RequirementClientRegistry.registerRenderer;
 import static net.blay09.mods.waystones.client.requirement.RequirementClientRegistry.registerMerger;
@@ -35,5 +37,9 @@ public class ShogiClientIntegration {
                     current.required() + incoming.required()
             ));
         });
+    }
+
+    public static void openRuleEditor(List<String> requirements) {
+        Minecraft.getInstance().gui.setScreen(new ShogiRuleEditorScreen(requirements));
     }
 }

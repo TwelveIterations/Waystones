@@ -21,6 +21,7 @@ public class ModNetworking {
         networking.registerServerboundPacket(ServerboundRequestEditWaystonePacket.TYPE, ServerboundRequestEditWaystonePacket.class, ServerboundRequestEditWaystonePacket.STREAM_CODEC, ServerboundRequestEditWaystonePacket::handle);
         networking.registerServerboundPacket(ServerboundRequestInventoryButtonPacket.TYPE, ServerboundRequestInventoryButtonPacket.class, ServerboundRequestInventoryButtonPacket.STREAM_CODEC, ServerboundRequestInventoryButtonPacket::handle);
         networking.registerServerboundPacket(ServerboundRequestManageWaystoneModifiersPacket.TYPE, ServerboundRequestManageWaystoneModifiersPacket.class, ServerboundRequestManageWaystoneModifiersPacket.STREAM_CODEC, ServerboundRequestManageWaystoneModifiersPacket::handle);
+        networking.registerServerboundPacket(ServerboundUpdateWarpRequirementsPacket.TYPE, ServerboundUpdateWarpRequirementsPacket.class, ServerboundUpdateWarpRequirementsPacket.STREAM_CODEC, ServerboundUpdateWarpRequirementsPacket::handle);
 
         networking.registerClientboundPacket(ClientboundInventoryButtonPacket.TYPE, ClientboundInventoryButtonPacket.class, ClientboundInventoryButtonPacket.STREAM_CODEC, ClientboundInventoryButtonPacket::handle);
         networking.registerClientboundPacket(ClientboundUpdateWaystonePacket.TYPE, ClientboundUpdateWaystonePacket.class, ClientboundUpdateWaystonePacket.STREAM_CODEC, ClientboundUpdateWaystonePacket::handle);
@@ -30,6 +31,7 @@ public class ModNetworking {
         networking.registerClientboundPacket(ClientboundSortingIndexPacket.TYPE, ClientboundSortingIndexPacket.class, ClientboundSortingIndexPacket.STREAM_CODEC, ClientboundSortingIndexPacket::handle);
         networking.registerClientboundPacket(ClientboundTeleportEffectPacket.TYPE, ClientboundTeleportEffectPacket.class, ClientboundTeleportEffectPacket.STREAM_CODEC, ClientboundTeleportEffectPacket::handle);
         networking.registerClientboundPacket(ClientboundEpitaphActivationPacket.TYPE, ClientboundEpitaphActivationPacket.class, ClientboundEpitaphActivationPacket.STREAM_CODEC, ClientboundEpitaphActivationPacket::handle);
+        networking.registerClientboundPacket(ClientboundOpenWarpRequirementsEditorPacket.TYPE, ClientboundOpenWarpRequirementsEditorPacket.class, ClientboundOpenWarpRequirementsEditorPacket.STREAM_CODEC, ClientboundOpenWarpRequirementsEditorPacket::handle);
     }
 
 }
