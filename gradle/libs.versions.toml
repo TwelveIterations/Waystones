@@ -1,5 +1,5 @@
 [versions]
-balm = "26.4.0.1-SNAPSHOT"
+balm = "26.4.0.1"
 minecraft = "26.4"
 neoForm = "26.4-1"
 neoForge = "26.4.0.0-beta"
@@ -8,7 +8,7 @@ fabricApi = "0.169.2+26.4"
 fabricLoader = "0.20.1"
 journeyMapApi = "26.2-2.0.0"
 unbreakables = "26.1.0.2"
-shogi = "26.4.0.1-SNAPSHOT"
+shogi = "26.4.0.1"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
