@@ -1,10 +1,10 @@
 [versions]
 balm = "26.4.0.1-SNAPSHOT"
-minecraft = "26.4-rc-1"
-neoForm = "26.4-rc-1-1"
-neoForge = "26.3.0.0-beta"
+minecraft = "26.4"
+neoForm = "26.4-1"
+neoForge = "26.4.0.0-beta"
 forge = "63.0.2"
-fabricApi = "0.169.1+26.4"
+fabricApi = "0.169.2+26.4"
 fabricLoader = "0.20.1"
 journeyMapApi = "26.2-2.0.0"
 unbreakables = "26.1.0.2"
@@ -37,7 +37,7 @@ mixinExtras = { module = "io.github.llamalad7:mixinextras-common", version = "0.
 
 [plugins]
 fabricLoom = { id = "net.fabricmc.fabric-loom", version = "1.19-SNAPSHOT" }
-modDevGradle = { id = "net.neoforged.moddev", version = "2.0.149" }
+modDevGradle = { id = "net.neoforged.moddev", version = "2.0.150" }
 forgeGradle = { id = "net.minecraftforge.gradle", version = "[6.0.25,6.2)" }
 mixin = { id = "org.spongepowered.mixin", version = "0.7-SNAPSHOT" }
 curseForgeGradle = { id = "net.darkhax.curseforgegradle", version = "1.1.26" }
