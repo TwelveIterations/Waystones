@@ -351,11 +351,11 @@ public class WaystonesRules {
         final int maximum = Math.max(0, costs.maxXpCost);
         final int minimum = Math.clamp(costs.minXpCost, 0, maximum);
         final var requirements = new ArrayList<String>();
-        final var experienceCondition = "any(source(is_waystone), is_warp_stone) + not(target(is_fleeting_memorial))";
-        requirements.add(experienceCondition + " + not(is_interdimensional) -> xp_points_cost(clamp("
+        requirements.add("$uses_xp #= and(any(source(is_waystone), is_warp_stone), not(target(is_fleeting_memorial)))");
+        requirements.add("$uses_xp + not(is_interdimensional) -> xp_points_cost(clamp("
                 + (costs.inverseXpCost ? maximum + " - " : "") + "$distance * " + Math.max(0, costs.xpCostPerBlock)
                 + ", " + minimum + ", " + maximum + "))");
-        requirements.add(experienceCondition + " + is_interdimensional -> xp_points_cost(" + Math.max(0, costs.dimensionalXpCost) + ")");
+        requirements.add("$uses_xp + is_interdimensional -> xp_points_cost(" + Math.max(0, costs.dimensionalXpCost) + ")");
         if (costs.warpStoneUses > 0) {
             requirements.add("is_warp_stone -> damage_item(" + (int) Math.ceil(10000.0 / costs.warpStoneUses) + ")");
         }
