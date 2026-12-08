@@ -291,7 +291,7 @@ public class WaystonesRules {
             rules.add(WARP_REQUIREMENTS_KEY.toString(), disabled);
         } else {
             final var defaults = new JsonArray();
-            defaults.add("default");
+            createDefaultCustomWarpRequirements().forEach(defaults::add);
             rules.add(WARP_REQUIREMENTS_KEY.toString(), defaults);
         }
         save(rules);
@@ -325,7 +325,7 @@ public class WaystonesRules {
         final var rules = loadRawJson();
         final var payload = rules.has(WARP_REQUIREMENTS_KEY.toString()) ? rules.get(WARP_REQUIREMENTS_KEY.toString()) : rules.get(DISABLED_WARP_REQUIREMENTS_KEY.toString());
         if (payload == null) {
-            return List.of("default");
+            return createDefaultCustomWarpRequirements();
         }
         if (!payload.isJsonArray()) {
             return List.of(payload.getAsString());
@@ -344,5 +344,22 @@ public class WaystonesRules {
         rules.add(WARP_REQUIREMENTS_KEY.toString(), payload);
         rules.remove(DISABLED_WARP_REQUIREMENTS_KEY.toString());
         save(rules);
+    }
+
+    private static List<String> createDefaultCustomWarpRequirements() {
+        final var costs = WaystonesConfig.getActive().costs;
+        final int maximum = Math.max(0, costs.maxXpCost);
+        final int minimum = Math.clamp(costs.minXpCost, 0, maximum);
+        final var requirements = new ArrayList<String>();
+        final var experienceCondition = "any(source(is_waystone), is_warp_stone) + not(target(is_fleeting_memorial))";
+        requirements.add(experienceCondition + " + not(is_interdimensional) -> xp_points_cost(clamp("
+                + (costs.inverseXpCost ? maximum + " - " : "") + "$distance * " + Math.max(0, costs.xpCostPerBlock)
+                + ", " + minimum + ", " + maximum + "))");
+        requirements.add(experienceCondition + " + is_interdimensional -> xp_points_cost(" + Math.max(0, costs.dimensionalXpCost) + ")");
+        if (costs.warpStoneUses > 0) {
+            requirements.add("is_warp_stone -> damage_item(" + (int) Math.ceil(10000.0 / costs.warpStoneUses) + ")");
+        }
+        requirements.add("is_inventory_button -> cooldown_cost('inventory_button', '" + Math.max(0, costs.inventoryButtonCooldown) + "s')");
+        return requirements;
     }
 }
