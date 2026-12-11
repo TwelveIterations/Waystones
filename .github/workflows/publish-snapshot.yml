@@ -8,7 +8,7 @@ on:
 jobs:
   verify-resources:
     runs-on: ubuntu-latest
-    environment: Snapshots
+    environment: Build
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -36,7 +36,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Run data generation
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_PROXY_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PROXY_PASSWORD }}'
       - name: Check for uncommitted datagen changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -98,5 +98,5 @@ jobs:
           bump: revision
         id: bump-version
       - name: Publish
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.task }} '-Pversion=${{ steps.bump-version.outputs.version }}-SNAPSHOT' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.task }} '-Pversion=${{ steps.bump-version.outputs.version }}-SNAPSHOT' '-PmavenUsername=${{ secrets.MAVEN_SNAPSHOTS_USER }}' '-PmavenPassword=${{ secrets.MAVEN_SNAPSHOTS_PASSWORD }}'
     needs: prepare-matrix

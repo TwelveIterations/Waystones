@@ -11,9 +11,9 @@ if (!mavenUsername || !mavenPassword) {
 }
 
 def proxies = [
-    "https://maven.terraformersmc.com": "terraformersmc",
-    "https://repo.maven.apache.org/maven2": "maven-central",
-    "https://plugins.gradle.org/m2": "gradle-plugins-proxy"
+    "https://maven.terraformersmc.com": "proxy-terraformersmc",
+    "https://repo.maven.apache.org/maven2": "proxy-maven-central",
+    "https://plugins.gradle.org/m2": "proxy-plugins-gradle"
 ]
 
 def rewriteRepositories = { repositories ->

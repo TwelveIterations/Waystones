@@ -36,7 +36,7 @@ on:
 jobs:
   verify-resources:
     runs-on: ubuntu-latest
-    environment: Snapshots
+    environment: Build
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -62,7 +62,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Run data generation
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :fabric:runData '-PmavenUsername=${{ secrets.MAVEN_PROXY_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PROXY_PASSWORD }}'
       - name: Check for uncommitted datagen changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -158,6 +158,7 @@ jobs:
             }
   build-common:
     runs-on: ubuntu-latest
+    environment: Build
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -174,7 +175,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build common artifact
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :common:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :common:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_PROXY_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PROXY_PASSWORD }}'
       - name: Upload common artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -183,6 +184,7 @@ jobs:
     needs: create-release
   build-release:
     runs-on: ubuntu-latest
+    environment: Build
     strategy:
       matrix: ${{fromJson(needs.create-release.outputs.build-matrix)}}
       fail-fast: false
@@ -207,7 +209,7 @@ jobs:
           name: common-artifact
           path: common/build
       - name: Build ${{ matrix.loader }} artifact
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:build '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_PROXY_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PROXY_PASSWORD }}'
       - name: Upload ${{ matrix.loader }} artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -243,7 +245,7 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Publish
-        run: ./gradlew --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.site }} '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_USER }}' '-PmavenPassword=${{ secrets.MAVEN_PASSWORD }}'
+        run: ./gradlew --configure-on-demand --init-script .github/maven-proxy.init.gradle :${{ matrix.loader }}:${{ matrix.site }} '-Pversion=${{needs.create-release.outputs.version}}' '-PmavenUsername=${{ secrets.MAVEN_RELEASES_USER }}' '-PmavenPassword=${{ secrets.MAVEN_RELEASES_PASSWORD }}'
         env:
           CURSEFORGE_TOKEN: ${{secrets.CURSEFORGE_TOKEN}}
           MODRINTH_TOKEN: ${{secrets.MODRINTH_TOKEN}}
