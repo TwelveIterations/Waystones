@@ -6,7 +6,8 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
-      "net.blay09.mods.waystones.fabric.gametest.AsyncChunkLoadingTest"
+      "net.blay09.mods.waystones.fabric.gametest.AsyncChunkLoadingTest",
+      "net.blay09.mods.waystones.fabric.gametest.SafeArrivalTest"
     ]
   },
   "depends": {

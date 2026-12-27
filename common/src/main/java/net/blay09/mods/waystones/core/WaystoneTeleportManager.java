@@ -25,13 +25,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -260,32 +264,123 @@ public class WaystoneTeleportManager {
         return true;
     }
 
-    private static Optional<Direction> findTeleportOffsetDirection(Level level, BlockPos pos, Waystone waystone, Direction preferred) {
+    private static final int MAX_SAFE_DROP = 2;
+
+    private record TeleportOffset(BlockPos pos, Direction direction) {
+    }
+
+    private static boolean isHazard(BlockState state) {
+        return state.getFluidState().is(FluidTags.LAVA)
+                || state.is(BlockTags.FIRE)
+                || state.is(BlockTags.CAMPFIRES)
+                || state.is(Blocks.MAGMA_BLOCK)
+                || state.is(Blocks.CACTUS)
+                || state.is(Blocks.SWEET_BERRY_BUSH)
+                || state.is(Blocks.WITHER_ROSE)
+                || state.is(Blocks.POWDER_SNOW);
+    }
+
+    /**
+     * Whether an entity placed at this position ends up on something safe after at most a harmless fall.
+     */
+    private static boolean hasSafeLanding(Level level, BlockPos pos) {
+        if (isHazard(level.getBlockState(pos.above()))) {
+            return false;
+        }
+
+        for (int drop = 0; drop <= MAX_SAFE_DROP; drop++) {
+            final var feetPos = pos.below(drop);
+            final var feet = level.getBlockState(feetPos);
+            if (isHazard(feet)) {
+                return false;
+            }
+
+            if (feet.getFluidState().is(FluidTags.WATER)) {
+                return true;
+            }
+
+            final var ground = level.getBlockState(feetPos.below());
+            if (!ground.getCollisionShape(level, feetPos.below()).isEmpty()) {
+                return !isHazard(ground);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether nothing sticks into the arrival position, such as glass, fences or leaves. Slabs and carpets are fine since we arrive half a block up.
+     */
+    private static boolean isUnobstructed(Level level, BlockPos pos) {
+        final var posAbove = pos.above();
+        return level.getBlockState(pos).getCollisionShape(level, pos).max(Direction.Axis.Y) <= 0.5
+                && level.getBlockState(posAbove).getCollisionShape(level, posAbove).isEmpty();
+    }
+
+    private static Optional<TeleportOffset> findTeleportOffset(Level level, BlockPos pos, Waystone waystone, Direction preferred) {
         if (!shouldTeleportOffsetByFacing(waystone)) {
             return Optional.empty();
         }
 
         // Use a list to keep order intact - it might check one direction twice, but no one cares
         final var directionCandidates = Lists.newArrayList(preferred, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH);
+        final var candidates = new ArrayList<TeleportOffset>();
+        // Next to the waystone, then one block higher (waystone sunk into a slope), then the diagonals
         for (final var candidate : directionCandidates) {
-            final var offsetPos = pos.relative(candidate);
-            if (hasSpaceToTeleport(level, offsetPos) && isValidTeleportOffset(level, pos, candidate, offsetPos)) {
-                return Optional.of(candidate);
+            candidates.add(new TeleportOffset(pos.relative(candidate), candidate));
+        }
+        for (final var candidate : directionCandidates) {
+            candidates.add(new TeleportOffset(pos.relative(candidate).above(), candidate));
+        }
+        for (final var candidate : directionCandidates) {
+            // Only if the corner can be walked around, otherwise we could end up in a different room
+            final var side = pos.relative(candidate);
+            final var otherSide = pos.relative(candidate.getClockWise());
+            if (hasSpaceToTeleport(level, side) && isUnobstructed(level, side) || hasSpaceToTeleport(level, otherSide) && isUnobstructed(level, otherSide)) {
+                candidates.add(new TeleportOffset(side.relative(candidate.getClockWise()), candidate));
             }
         }
 
-        return Optional.empty();
+        Optional<TeleportOffset> obstructed = Optional.empty();
+        Optional<TeleportOffset> fallback = Optional.empty();
+        for (final var candidate : candidates) {
+            if (hasSpaceToTeleport(level, candidate.pos()) && isValidTeleportOffset(level, pos, candidate.direction(), candidate.pos())) {
+                if (hasSafeLanding(level, candidate.pos())) {
+                    if (isUnobstructed(level, candidate.pos())) {
+                        return Optional.of(candidate);
+                    }
+
+                    if (obstructed.isEmpty()) {
+                        obstructed = Optional.of(candidate);
+                    }
+                } else if (fallback.isEmpty() && candidate.pos().getY() == pos.getY()) {
+                    fallback = Optional.of(candidate);
+                }
+            }
+        }
+
+        if (obstructed.isPresent()) {
+            return obstructed;
+        }
+
+        // Nothing around is safe (e.g. a pillar over a void): stand on top of the waystone itself
+        final var onTop = pos.above(2);
+        if (hasSpaceToTeleport(level, onTop) && hasSafeLanding(level, onTop)) {
+            return Optional.of(new TeleportOffset(onTop, preferred));
+        }
+
+        return fallback;
     }
 
     public static Optional<TeleportDestination> resolveDefaultDestination(ServerLevel level, Waystone waystone) {
         final var pos = waystone.getPos();
         final var state = level.getBlockState(pos);
         final var direction = state.hasProperty(WaystoneBlock.FACING) ? state.getValue(WaystoneBlock.FACING) : Direction.NORTH;
-        final var offsetDirection = findTeleportOffsetDirection(level, pos, waystone, direction);
+        final var offset = findTeleportOffset(level, pos, waystone, direction);
 
-        final var targetPos = offsetDirection.map(pos::relative).orElse(pos);
+        final var targetPos = offset.map(TeleportOffset::pos).orElse(pos);
         final var location = new Vec3(targetPos.getX() + 0.5, targetPos.getY() + 0.5, targetPos.getZ() + 0.5);
-        return Optional.of(new TeleportDestination(level, location, offsetDirection.orElse(direction)));
+        return Optional.of(new TeleportDestination(level, location, offset.map(TeleportOffset::direction).orElse(direction)));
     }
 
     private static Either<TeleportDestination, WaystoneTeleportError> resolveDestination(MinecraftServer server, Waystone waystone) {
@@ -442,6 +537,7 @@ public class WaystoneTeleportManager {
         chunkPositions.add(new ChunkPos(targetPos));
         for (final var direction : List.of(Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH)) {
             chunkPositions.add(new ChunkPos(targetPos.relative(direction)));
+            chunkPositions.add(new ChunkPos(targetPos.relative(direction).relative(direction.getClockWise())));
         }
         return chunkPositions;
     }

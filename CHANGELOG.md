@@ -1,2 +1,3 @@
 - Fixed async chunk loads on teleport not actually being async
 - Removed deepslate shard recipe since it has no use
+- Fixed waystones teleporting players into midair or lava when there is safe ground on another side
