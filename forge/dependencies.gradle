@@ -3,10 +3,15 @@ repositories {
     maven {
         url = "https://jm.gserv.me/repository/maven-public/"
     }
+    maven {
+        url = "https://maven.blamejared.com/"
+    }
 }
 
 dependencies {
     compileOnly group: 'info.journeymap', name: 'journeymap-api', version: project.journeymap_api_forge_version, changing: true
+    // JourneyMap 6 ships API v2 under its own artifact
+    compileOnly "info.journeymap:journeymap-api-forge:${journeymap_api_v2_version}"
     //runtimeOnly "curse.maven:journeymap-${project.journeymap_project_id}:${project.journeymap_forge_file_id}"
     modImplementation "net.blay09.mods:unbreakables-common:${unbreakables_version}"
 }

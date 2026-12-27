@@ -1,1 +1,2 @@
 - Fixed world gen features being registered multiple times in some cases, resulting in feature cycle order crashes
+- Fixed waystones not showing up on JourneyMap 6 on Forge
