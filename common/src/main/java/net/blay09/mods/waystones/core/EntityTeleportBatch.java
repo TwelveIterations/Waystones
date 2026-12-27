@@ -4,6 +4,8 @@ import net.blay09.mods.waystones.api.EntityTeleportResult;
 import net.blay09.mods.waystones.api.TeleportDestination;
 import net.blay09.mods.waystones.api.WaystoneTeleportContext;
 import net.blay09.mods.waystones.api.WaystoneTeleportResult;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
@@ -114,6 +116,12 @@ public class EntityTeleportBatch {
 
             mount.ejectPassengers();
             desiredPassengers.forEach(passenger -> passenger.startRiding(mount, true, false));
+
+            // Each remounted player was only sent the passengers that mounted before them. Vanilla compares the passengers
+            // once per tick, sees the same list as before the teleport and never sends the full list, so we have to do it.
+            if (mount.level() instanceof ServerLevel serverLevel) {
+                serverLevel.getChunkSource().sendToTrackingPlayers(mount, new ClientboundSetPassengersPacket(mount));
+            }
         });
     }
 

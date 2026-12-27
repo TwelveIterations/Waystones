@@ -1,1 +1,2 @@
 - Fixed async chunk loads on teleport not actually being async
+- Fixed players going missing from shared boats and mounts after teleporting together
