@@ -71,8 +71,8 @@ publishing {
 
     repositories {
         maven {
-            var releasesRepoUrl = "https://maven.twelveiterations.com/repository/maven-releases/"
-            var snapshotsRepoUrl = "https://maven.twelveiterations.com/repository/maven-snapshots/"
+            var releasesRepoUrl = project.maven_releases
+            var snapshotsRepoUrl = project.maven_snapshots
             url = uri(version.toString().endsWith("SNAPSHOT") ? snapshotsRepoUrl : releasesRepoUrl)
             name = "maven"
             credentials(PasswordCredentials)
