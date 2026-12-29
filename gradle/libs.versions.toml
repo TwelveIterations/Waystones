@@ -7,7 +7,7 @@ forge = "67.0.6"
 fabricApi = "0.169.5+26.4.1"
 fabricLoader = "0.20.1"
 journeyMapApi = "26.2-2.0.0"
-unbreakables = "26.1.0.2"
+unbreakables = "26.4.0.2"
 shogi = "26.4.0.2"
 
 [libraries]
