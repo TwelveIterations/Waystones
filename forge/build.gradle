@@ -203,6 +203,8 @@ task curseforge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge) {
     apiToken = project.findProperty("curseforge.api_key") ?: System.getenv("CURSEFORGE_TOKEN") ?: "none"
 
     def mainFile = upload(curseforge_project_id, file("${project.buildDir}/libs/${base.archivesName.get()}-${version}.jar"))
+    mainFile.addModLoader('Forge')
+    project.findProperty("curseforge_environments")?.split(",")?.toList()?.each { mainFile.addEnvironment(it) }
     mainFile.changelog = rootProject.file('CHANGELOG.md').text
     mainFile.changelogType = "markdown"
     mainFile.addRequirement("balm")
