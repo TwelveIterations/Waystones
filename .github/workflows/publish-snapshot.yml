@@ -13,14 +13,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - name: Verify latest Balm version
-        uses: TwelveIterations/validate-latest-version@50253a33fe33f356e7d59cf0a6f8b559fd41f298
+        uses: TwelveIterations/validate-latest-version@a8c03799dd9f49dd144f3b795511fe8043809a89
         with:
           versionKey: balm
           artifactId: balm-common
           rejectOnSnapshotVersion: false
           rejectIfNotDeclared: false
       - name: Verify latest Shogi version
-        uses: TwelveIterations/validate-latest-version@50253a33fe33f356e7d59cf0a6f8b559fd41f298
+        uses: TwelveIterations/validate-latest-version@a8c03799dd9f49dd144f3b795511fe8043809a89
         with:
           versionKey: shogi
           artifactId: shogi-common
